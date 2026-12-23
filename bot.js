@@ -1,5 +1,5 @@
 // Chat logic. No server: all data is sample data kept in memory.
-const MENU = ['New complaint', 'Check status', 'Update name'];
+const MENU = ['New complaint', 'Check status', 'Close complaint', 'Update name'];
 
 function createBot(makeOtp = () => String(Math.floor(1000 + Math.random() * 9000))) {
   const complaints = [];
@@ -11,6 +11,12 @@ function createBot(makeOtp = () => String(Math.floor(1000 + Math.random() * 9000
   function start() {
     if (intent === 'New complaint') { step = 'describe'; return reply('Describe your problem.'); }
     if (intent === 'Update name') { step = 'name'; return reply('Type your new name.'); }
+    if (intent === 'Close complaint') {
+      const open = complaints.filter(c => c.status === 'Open').map(c => c.id);
+      if (!open.length) return menu('You have no open complaints.');
+      step = 'close';
+      return reply('Choose the complaint to close.', open);
+    }
     if (!complaints.length) return menu('You have no complaints.');
     return menu(complaints.map(c => `${c.id}: ${c.status}\n${c.text}`).join('\n\n'));
   }
@@ -42,6 +48,12 @@ function createBot(makeOtp = () => String(Math.floor(1000 + Math.random() * 9000
         const id = `CMP-${String(complaints.length + 1).padStart(3, '0')}`;
         complaints.push({ id, text: value, status: 'Open' });
         return menu(`Complaint saved. Your ID is ${id}.`);
+      }
+      if (step === 'close') {
+        const found = complaints.find(c => c.id === value.toUpperCase() && c.status === 'Open');
+        if (!found) return reply('Choose an open complaint ID. Type menu to go back.', complaints.filter(c => c.status === 'Open').map(c => c.id));
+        found.status = 'Closed';
+        return menu(`${found.id} is now closed.`);
       }
       name = value;
       return menu(`Your name is now ${name}.`);
